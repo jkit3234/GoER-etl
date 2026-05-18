@@ -49,7 +49,6 @@ def save_to_local_db(data):
     for item in data:
         hpid = item.get("hpid", "")
 
-        # TB_HOSPITAL 저장
         cursor.execute("""
             INSERT IGNORE INTO TB_HOSPITAL 
             (HPID, DUTYNAME, DUTYADDR, SIDO, SIGUNGU, WGS84LAT, WGS84LON)
@@ -64,7 +63,6 @@ def save_to_local_db(data):
             item.get("wgs84Lon", 0) or 0
         ))
 
-        # 병상 가용률 계산 (변환 로직!)
         hvec = int(item.get("hvec", 0) or 0)
         hvicc = int(item.get("hvicc", 0) or 0)
         hvgc = int(item.get("hvgc", 0) or 0)
@@ -82,9 +80,8 @@ def save_to_local_db(data):
         elif rate > 0:
             grade = "혼잡"
         else:
-            grade = "만석"
+            grade = "포화"
 
-        # TB_BED_STATUS 저장
         cursor.execute("""
             INSERT INTO TB_BED_STATUS 
             (HPID, HVEC, HVICC, HVGC, CONGESTION_GRADE, CONGESTION_RATE, COLLECTED_AT)
@@ -93,7 +90,6 @@ def save_to_local_db(data):
             hpid, hvec, hvicc, hvgc, grade, rate, datetime.now()
         ))
 
-        # TB_DISEASE 저장
         cursor.execute("""
             INSERT INTO TB_DISEASE
             (HPID, MKI_STROKE, MKI_CARDIAC, MKI_TRAUMA, COLLECTED_AT)
@@ -113,21 +109,14 @@ def save_to_local_db(data):
 
 if __name__ == "__main__":
     print("=== ETL 시작 ===")
-
-    # 1. API 데이터 수집
     print("1. API 데이터 수집 중...")
     xml_data = get_api_data()
-
-    # 2. XML 파싱
     print("2. 데이터 파싱 중...")
     data = parse_xml(xml_data)
     print(f"수집된 데이터: {len(data)}건")
-
-    # 3. 로컬 DB 저장
     if data:
         print("3. 로컬 DB 저장 중...")
         save_to_local_db(data)
     else:
         print("데이터 없음")
-
     print("=== ETL 완료 ===")
